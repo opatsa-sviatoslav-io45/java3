@@ -1,8 +1,10 @@
 package ua.kpi.comsys.streams;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Gatherer;
 import java.util.stream.Gatherers;
 import java.util.stream.Stream;
 
@@ -72,11 +74,25 @@ public class TransactionStreamAnalyzer {
      */
     public List<List<Transaction>> processBatches(Stream<Transaction> stream, int batchSize, int maxBatches) {
         if(stream == null) throw new IllegalArgumentException("stream can't be null");
-        if(batchSize <= 0 ) throw new IllegalArgumentException("batchSize can't be less or equal to zero");
-        if(maxBatches <= 0 ) throw new IllegalArgumentException("maxBatches can't be less or equal to zero");
+        if(batchSize <= 0) throw new IllegalArgumentException("batchSize can't be less or equal to zero");
+        if(maxBatches <= 0) throw new IllegalArgumentException("maxBatches can't be less or equal to zero");
         
-        return stream.gather(Gatherers.windowSliding(batchSize)).limit(maxBatches)
-                .toList();
+        return  stream.gather(
+            Gatherer.<Transaction, ArrayList<Transaction>, List<Transaction>>ofSequential(
+                ArrayList::new,
+
+                (window, transaction, downstream) -> {
+                    window.add(transaction);
+
+                    if (window.size() == batchSize) {
+                        downstream.push(List.copyOf(window));
+                        window.remove(0);
+                    }
+
+                    return true;
+                }
+            )
+        ).limit(maxBatches).toList();
     }
 }
 
