@@ -75,8 +75,8 @@ public class TransactionStreamAnalyzer {
         if(batchSize <= 0 ) throw new IllegalArgumentException("batchSize can't be less or equal to zero");
         if(maxBatches <= 0 ) throw new IllegalArgumentException("maxBatches can't be less or equal to zero");
         
-        return stream.gather(Gatherers.windowSliding(batchSize))
-                .toList().subList(0, maxBatches);
+        return stream.gather(Gatherers.windowSliding(batchSize)).limit(maxBatches)
+                .toList();
     }
 }
 
